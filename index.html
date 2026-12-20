@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multichain Wallet Checker — 16 EVM chains, one address</title>
+<meta name="description" content="Paste one EVM address and see its real native balance and outgoing transaction count across 16 chains, read live from public RPCs. No login, no wallet connect.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Multichain Wallet Checker">
+<meta property="og:description" content="One EVM address. 16 chains. Real native balances and outgoing tx counts, live from public RPCs — no login, no wallet connect.">
+<meta property="og:url" content="https://habib54y.github.io/multichain-wallet-checker/">
+<meta property="og:image" content="https://habib54y.github.io/multichain-wallet-checker/og-thumbnail.jpg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Multichain Wallet Checker">
+<meta name="twitter:description" content="One EVM address. 16 chains. Real native balances and outgoing tx counts, live from public RPCs.">
+<meta name="twitter:image" content="https://habib54y.github.io/multichain-wallet-checker/og-thumbnail.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23141820'/%3E%3Ccircle cx='50' cy='50' r='10' fill='%23f2c14e'/%3E%3Cg stroke='%23f4efe4' stroke-width='5'%3E%3Cpath d='M50 50L18 24M50 50l34-24M50 50l-30 30M50 50l32 28'/%3E%3C/g%3E%3Cg fill='%2337c6a4'%3E%3Ccircle cx='18' cy='24' r='9'/%3E%3Ccircle cx='84' cy='26' r='9'/%3E%3Ccircle cx='20' cy='80' r='9'/%3E%3Ccircle cx='82' cy='78' r='9'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{--paper:#f4efe4;--ink:#141820;--panel:#191e29;--line:#d8cfba;--muted:#6b6455;--gold:#f2c14e;--mint:#0d7a63;--red:#b3261e;--card:#fffdf6}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+background-image:radial-gradient(#d9d0ba 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 16px 48px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.02em}
+.brand small{display:block;font-weight:600;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-size:10px}
+.mark{width:42px;height:42px;flex:none}
+.builder{font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:7px 13px;background:var(--card)}
+.builder:hover{background:var(--gold)}
+.hero{margin:34px 0 22px;max-width:760px}
+h1{font-size:clamp(36px,7vw,64px);line-height:.98;letter-spacing:-.045em;margin:0 0 14px}
+h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--gold) 62%)}
+.lede{color:#454033;font-size:17px;margin:0;max-width:620px}
+.console{background:var(--panel);color:#f4efe4;border-radius:20px;padding:20px;box-shadow:8px 8px 0 #14182022;border:2px solid var(--ink)}
+.console label{display:block;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#b9c0cf;margin-bottom:9px}
+.row{display:flex;gap:10px}
+input[type=text]{flex:1;min-width:0;background:#0f131c;border:1.5px solid #394254;color:#fff;border-radius:12px;padding:14px 15px;font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none}
+input[type=text]:focus{border-color:var(--gold)}
+button{font:inherit;font-weight:800;cursor:pointer;border-radius:12px;border:1.5px solid var(--ink);padding:12px 18px;background:var(--gold);color:var(--ink)}
+button:hover{filter:brightness(1.05)}
+button:disabled{opacity:.55;cursor:wait}
+button.ghost{background:transparent;color:#e8e2d2;border-color:#4a5469;padding:8px 13px;font-size:13px}
+button.ghost:hover{border-color:var(--gold);color:var(--gold)}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;align-items:center}
+.quick .note{font-size:12.5px;color:#98a1b3}
+#msg{margin-top:12px;font-size:14px;min-height:1.2em}
+#msg.err{color:#ff9d94}#msg.ok{color:#7fe3c8}
+.progress{height:6px;background:#0f131c;border-radius:99px;margin-top:8px;overflow:hidden;display:none}
+.progress i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
+.recent{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.recent:empty{display:none}
+.recent span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#98a1b3;align-self:center;font-weight:800}
+.chip{background:#232a3a;color:#dfe4ee;border:1px solid #394254;border-radius:999px;padding:5px 11px;font:12px ui-monospace,Menlo,Consolas,monospace}
+.chip:hover{border-color:var(--gold)}
+#results{display:none;margin-top:26px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:16px}
+.stat b{display:block;font-size:32px;letter-spacing:-.04em;line-height:1}
+.stat span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.stat.hot{background:var(--ink);color:var(--paper)}.stat.hot span{color:#aeb6c6}.stat.hot b{color:var(--gold)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 6px}
+.toolbar .spacer{flex:1}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;background:transparent;padding:8px 14px;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+select{font:inherit;font-size:13px;font-weight:700;border:1.5px solid var(--ink);border-radius:999px;padding:8px 12px;background:var(--card)}
+.tool{background:var(--card);padding:8px 14px;font-size:13px;border-radius:999px}
+.tool:hover{background:var(--gold)}
+#checked{font-size:13px;color:var(--muted);margin:8px 2px 14px;word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c,#999)}
+.card.active{border-color:var(--ink)}
+.card.dim{opacity:.62}
+.chead{display:flex;align-items:center;gap:10px}
+.stamp{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px;background:var(--c,#666);letter-spacing:-.03em}
+.chead h2{font-size:16px;margin:0;letter-spacing:-.02em}
+.chead small{color:var(--muted);font-size:11.5px;display:block}
+.pill{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:#ece5d2;color:var(--muted);white-space:nowrap}
+.pill.on{background:#d8f2e7;color:var(--mint)}.pill.bad{background:#fbe3e0;color:var(--red)}
+.bal{font-size:24px;font-weight:850;letter-spacing:-.035em;margin:15px 0 0;word-break:break-all}
+.bal small{font-size:13px;color:var(--muted);font-weight:800;letter-spacing:0}
+.meta{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);margin-top:13px;padding-top:11px;font-size:12.5px;color:var(--muted)}
+.meta b{color:var(--ink);display:block;font-size:14px}
+.card a{color:var(--ink);font-weight:800;font-size:12.5px}
+.retry{padding:6px 12px;font-size:12.5px;margin-top:10px}
+.skel{color:var(--muted);font-size:14px;margin:16px 0 4px}
+.empty{border:1.5px dashed #b9ad8f;border-radius:16px;padding:26px;text-align:center;color:var(--muted);grid-column:1/-1}
+.how{margin-top:38px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:19px}
+.box h2{margin:0 0 8px;font-size:17px;letter-spacing:-.02em}
+.box p,.box li{color:#4d4738;font-size:14px}
+.box ul{margin:6px 0 0;padding-left:19px}.box li{margin:4px 0}
+details{margin-top:12px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 19px}
+summary{font-weight:850;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}
+td,th{text-align:left;padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+td.mono{word-break:break-all;color:#4d4738}
+footer{margin-top:34px;border-top:1.5px solid var(--ink);padding-top:16px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer a{color:var(--ink);font-weight:800}
+@media(max-width:640px){
+ .row{flex-direction:column}.row button{width:100%}
+ .summary{grid-template-columns:1fr 1fr}.how{grid-template-columns:1fr}
+ .console{padding:16px}.hero{margin-top:24px}.stat b{font-size:27px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#141820"/><g stroke="#f4efe4" stroke-width="5"><path d="M50 50L18 24M50 50l34-24M50 50l-30 30M50 50l32 28"/></g><g fill="#37c6a4"><circle cx="18" cy="24" r="9"/><circle cx="84" cy="26" r="9"/><circle cx="20" cy="80" r="9"/><circle cx="82" cy="78" r="9"/></g><circle cx="50" cy="50" r="10" fill="#f2c14e"/></svg>
+    <div>Multichain Wallet Checker<small>16 EVM chains · live RPC</small></div>
+  </div>
+  <a class="builder" href="https://x.com/Novelp99" target="_blank" rel="noopener">Built by @Novelp99 ↗</a>
+</header>
+
+<section class="hero">
+  <h1>One address.<br><em>Every chain</em> it touched.</h1>
+  <p class="lede">Paste an EVM address and read its native balance and outgoing transaction count directly from public RPCs — Ethereum, Base, Ink, Arbitrum and 12 more. No login. No wallet connect. Nothing to sign.</p>
+</section>
+
+<section class="console" aria-label="Address checker">
+  <label for="addr">EVM address</label>
+  <div class="row">
+    <input type="text" id="addr" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
+    <button id="go">Check 16 chains</button>
+  </div>
+  <div class="quick">
+    <button class="ghost" id="paste" type="button">Paste</button>
+    <button class="ghost" id="demo" type="button">Try demo: vitalik.eth</button>
+    <button class="ghost" id="clear" type="button">Clear</button>
+    <span class="note">Read-only. Your address is sent only to the public RPCs listed below.</span>
+  </div>
+  <div class="recent" id="recent"></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div class="progress" id="progress"><i></i></div>
+</section>
+
+<main id="results">
+  <div class="summary">
+    <div class="stat hot"><b id="s-active">–</b><span>Active chains</span></div>
+    <div class="stat"><b id="s-funded">–</b><span>Holding native coin</span></div>
+    <div class="stat"><b id="s-txs">–</b><span>Outgoing txs, all chains</span></div>
+    <div class="stat"><b id="s-answered">–</b><span>RPCs answered</span></div>
+  </div>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Filter chains">
+      <button data-f="all" aria-pressed="true">All</button>
+      <button data-f="active" aria-pressed="false">Active</button>
+      <button data-f="funded" aria-pressed="false">Funded</button>
+    </div>
+    <select id="sort" aria-label="Sort chains">
+      <option value="activity">Most active first</option>
+      <option value="name">Chain A–Z</option>
+      <option value="default">Default order</option>
+    </select>
+    <span class="spacer"></span>
+    <button class="tool" id="copy">Copy summary</button>
+    <button class="tool" id="share">Share link</button>
+    <button class="tool" id="csv">CSV</button>
+  </div>
+  <p id="checked"></p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<section class="how">
+  <div class="box">
+    <h2>What you are actually seeing</h2>
+    <p>Each card is one live JSON-RPC read: <span class="mono">eth_getBalance</span> for the native coin, <span class="mono">eth_getTransactionCount</span> for the nonce, and the chain's current block. A chain counts as <b>active</b> when the balance or the nonce is above zero.</p>
+    <p>The nonce is the number of transactions <b>sent from</b> this address. Incoming transfers do not raise it, so a funded wallet can honestly show 0 outgoing txs.</p>
+  </div>
+  <div class="box">
+    <h2>Honest limits</h2>
+    <ul>
+      <li>Native coins only — no ERC-20 tokens, NFTs, staking or DeFi positions.</li>
+      <li>No dollar values. A price this page cannot verify would be a made-up number, so it shows none.</li>
+      <li>Addresses only, not ENS names. EVM chains only — Bitcoin and Solana use different addresses.</li>
+      <li>Public RPCs can rate-limit or go down. A failed chain says so and can be retried; it is never shown as zero.</li>
+      <li>Recent addresses are kept in your browser only, never uploaded.</li>
+    </ul>
+  </div>
+</section>
+
+<details>
+  <summary>Data sources — the 16 public RPCs</summary>
+  <table><thead><tr><th>Chain</th><th>ID</th><th>Coin</th><th>Public RPC</th></tr></thead><tbody id="sources"></tbody></table>
+  <p style="font-size:13px;color:var(--muted)">Every endpoint above was tested live — balance, nonce, block number and browser CORS — before being listed. Chains that failed were dropped rather than shown broken.</p>
+</details>
+
+<footer>
+  <span>Free, open source, read-only. Not affiliated with any chain listed. Never enter a seed phrase anywhere — this tool will never ask for one.</span>
+  <span>Built by <a href="https://x.com/Novelp99" target="_blank" rel="noopener">@Novelp99</a></span>
+</footer>
+</div>
+
+<script>
+"use strict";
+const CHAINS=[
+ {name:"Ethereum",id:1,sym:"ETH",c:"#627eea",rpc:"https://ethereum-rpc.publicnode.com",ex:"https://etherscan.io/address/"},
+ {name:"Base",id:8453,sym:"ETH",c:"#0052ff",rpc:"https://mainnet.base.org",ex:"https://basescan.org/address/"},
+ {name:"Ink",id:57073,sym:"ETH",c:"#7132f5",rpc:"https://rpc-gel.inkonchain.com",ex:"https://explorer.inkonchain.com/address/"},
+ {name:"Arbitrum One",id:42161,sym:"ETH",c:"#1b4add",rpc:"https://arb1.arbitrum.io/rpc",ex:"https://arbiscan.io/address/"},
+ {name:"Optimism",id:10,sym:"ETH",c:"#ff0420",rpc:"https://mainnet.optimism.io",ex:"https://optimistic.etherscan.io/address/"},
+ {name:"Polygon",id:137,sym:"POL",c:"#8247e5",rpc:"https://polygon-bor-rpc.publicnode.com",ex:"https://polygonscan.com/address/"},
+ {name:"BNB Chain",id:56,sym:"BNB",c:"#b8860b",rpc:"https://bsc-dataseed.bnbchain.org",ex:"https://bscscan.com/address/"},
+ {name:"Avalanche C-Chain",id:43114,sym:"AVAX",c:"#e84142",rpc:"https://api.avax.network/ext/bc/C/rpc",ex:"https://snowtrace.io/address/"},
+ {name:"Linea",id:59144,sym:"ETH",c:"#121212",rpc:"https://rpc.linea.build",ex:"https://lineascan.build/address/"},
+ {name:"Scroll",id:534352,sym:"ETH",c:"#c98a2d",rpc:"https://rpc.scroll.io",ex:"https://scrollscan.com/address/"},
+ {name:"zkSync Era",id:324,sym:"ETH",c:"#1e69ff",rpc:"https://mainnet.era.zksync.io",ex:"https://explorer.zksync.io/address/"},
+ {name:"Unichain",id:130,sym:"ETH",c:"#e91e7f",rpc:"https://mainnet.unichain.org",ex:"https://unichain.blockscout.com/address/"},
+ {name:"Mantle",id:5000,sym:"MNT",c:"#0d7a63",rpc:"https://rpc.mantle.xyz",ex:"https://mantlescan.xyz/address/"},
+ {name:"Zora",id:7777777,sym:"ETH",c:"#111827",rpc:"https://rpc.zora.energy",ex:"https://explorer.zora.energy/address/"},
+ {name:"Celo",id:42220,sym:"CELO",c:"#3d8a4f",rpc:"https://forno.celo.org",ex:"https://celoscan.io/address/"},
+ {name:"Gnosis",id:100,sym:"xDAI",c:"#0e7c86",rpc:"https://rpc.gnosischain.com",ex:"https://gnosisscan.io/address/"}
+];
+const DEMO="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"; // vitalik.eth, a well-known public address
+const $=id=>document.getElementById(id);
+let state={address:"",rows:[],filter:"all",doneAt:null,running:false};
+
+$("sources").innerHTML=CHAINS.map(c=>`<tr><td><b>${c.name}</b></td><td>${c.id}</td><td>${c.sym}</td><td class="mono">${c.rpc}</td></tr>`).join("");
+
+function exact(wei){
+  const s=wei.toString().padStart(19,"0");
+  const whole=s.slice(0,-18), frac=s.slice(-18).replace(/0+$/,"");
+  return frac?whole+"."+frac:whole;
+}
+function display(wei){
+  if(wei===0n)return "0";
+  if(wei<1000000000000n)return "<0.000001"; // below 1e-6 coin; exact value is in the title/CSV
+  const [w,f=""]=exact(wei).split(".");
+  const places=Number(w)>=1000?2:Number(w)>=1?4:6;
+  const frac=f.slice(0,places).replace(/0+$/,"");
+  return Number(w).toLocaleString("en-US")+(frac?"."+frac:"");
+}
+async function rpc(chain,address){
+  const body=[
+    {jsonrpc:"2.0",id:1,method:"eth_getBalance",params:[address,"latest"]},
+    {jsonrpc:"2.0",id:2,method:"eth_getTransactionCount",params:[address,"latest"]},
+    {jsonrpc:"2.0",id:3,method:"eth_blockNumber",params:[]}
+  ];
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),18000);
+  try{
+    const r=await fetch(chain.rpc,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();
+    if(!Array.isArray(j))throw new Error("RPC refused the batch");
+    const by=id=>{const x=j.find(i=>i.id===id); if(!x||x.error||typeof x.result!=="string")throw new Error((x&&x.error&&x.error.message)||"bad RPC reply"); return x.result};
+    return {wei:BigInt(by(1)),nonce:Number(BigInt(by(2))),block:Number(BigInt(by(3)))};
+  }finally{clearTimeout(t)}
+}
+function setMsg(t,cls){const m=$("msg");m.textContent=t||"";m.className=cls||""}
+function monogram(n){return n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase()}
+
+function render(){
+  const rows=state.rows, answered=rows.filter(r=>r.ok);
+  const active=answered.filter(r=>r.wei>0n||r.nonce>0), funded=answered.filter(r=>r.wei>0n);
+  $("s-active").textContent=active.length;
+  $("s-funded").textContent=funded.length;
+  $("s-txs").textContent=answered.reduce((a,r)=>a+r.nonce,0).toLocaleString("en-US");
+  $("s-answered").textContent=answered.length+" / "+CHAINS.length;
+  $("checked").textContent=state.address+(state.doneAt?"  ·  checked "+state.doneAt.toLocaleString():"  ·  checking…")+
+    (rows.some(r=>r.error)?"  ·  "+rows.filter(r=>r.error).length+" RPC(s) did not answer — shown as failed, not zero":"");
+  let list=rows.slice();
+  if(state.filter==="active")list=list.filter(r=>r.ok&&(r.wei>0n||r.nonce>0));
+  if(state.filter==="funded")list=list.filter(r=>r.ok&&r.wei>0n);
+  const sort=$("sort").value;
+  if(sort==="name")list.sort((a,b)=>a.chain.name.localeCompare(b.chain.name));
+  else if(sort==="activity")list.sort((a,b)=>{
+    const rank=r=>!r.ok&&r.error?2:!r.ok?1:(r.wei>0n||r.nonce>0)?0:1;
+    return rank(a)-rank(b)||((b.nonce||0)-(a.nonce||0))||a.i-b.i});
+  $("grid").innerHTML=list.length?list.map(r=>{
+    const c=r.chain;
+    if(r.error)return `<article class="card" style="--c:${c.c}"><div class="chead"><div class="stamp">${monogram(c.name)}</div>
+      <div><h2>${c.name}</h2><small>Chain ${c.id} · ${c.sym}</small></div><span class="pill bad">No answer</span></div>
+      <p class="skel">Public RPC failed (${r.error}). This is not a zero balance.</p>
+      <button class="retry" data-retry="${r.i}">Retry this chain</button></article>`;
+    if(!r.ok)return `<article class="card dim" style="--c:${c.c}"><div class="chead"><div class="stamp">${monogram(c.name)}</div>
+      <div><h2>${c.name}</h2><small>Chain ${c.id} · ${c.sym}</small></div><span class="pill">Reading…</span></div>
+      <p class="skel">Asking the public RPC…</p></article>`;
+    const on=r.wei>0n||r.nonce>0;
+    return `<article class="card ${on?"active":"dim"}" style="--c:${c.c}"><div class="chead"><div class="stamp">${monogram(c.name)}</div>
+      <div><h2>${c.name}</h2><small>Chain ${c.id}</small></div><span class="pill ${on?"on":""}">${on?"Active":"Unused"}</span></div>
+      <p class="bal" title="Exact: ${exact(r.wei)} ${c.sym}">${display(r.wei)} <small>${c.sym}</small></p>
+      <div class="meta"><span>Outgoing txs<b>${r.nonce.toLocaleString("en-US")}</b></span>
+      <span>At block<b>${r.block.toLocaleString("en-US")}</b></span>
+      <span>&nbsp;<b><a href="${c.ex}${state.address}" target="_blank" rel="noopener">Explorer ↗</a></b></span></div></article>`;
+  }).join(""):`<div class="empty">No chain matches this filter for this address.<br>That is a real result — the RPCs answered and found nothing here.</div>`;
+  document.querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>retry(Number(b.dataset.retry)));
+}
+async function fetchRow(i){
+  const r=state.rows[i];
+  try{Object.assign(r,await rpc(r.chain,state.address),{ok:true,error:null})}
+  catch(e){r.ok=false;r.error=e.name==="AbortError"?"timed out":String(e.message||e).slice(0,60)}
+}
+async function retry(i){state.rows[i].error=null;state.rows[i].ok=false;render();await fetchRow(i);render()}
+
+async function check(address){
+  if(state.running)return;
+  state={...state,address,doneAt:null,running:true,rows:CHAINS.map((chain,i)=>({chain,i,ok:false,error:null}))};
+  $("results").style.display="block"; $("go").disabled=true; $("go").textContent="Checking…";
+  const bar=$("progress"); bar.style.display="block"; bar.firstElementChild.style.width="0%";
+  setMsg(""); render();
+  let done=0;
+  await Promise.all(state.rows.map(async r=>{await fetchRow(r.i);done++;
+    bar.firstElementChild.style.width=(done/CHAINS.length*100)+"%"; render()}));
+  state.doneAt=new Date(); state.running=false;
+  $("go").disabled=false; $("go").textContent="Check 16 chains";
+  setTimeout(()=>bar.style.display="none",500);
+  const failed=state.rows.filter(r=>r.error).length;
+  setMsg(failed?`Done — ${CHAINS.length-failed} of ${CHAINS.length} RPCs answered. Failed chains can be retried below.`:`Done — all ${CHAINS.length} chains answered.`,failed?"":"ok");
+  saveRecent(address); render();
+}
+function valid(a){return /^0x[0-9a-fA-F]{40}$/.test(a)}
+function start(raw){
+  const a=(raw||"").trim();
+  if(!valid(a)){setMsg(/\.eth$/i.test(a)?"ENS names are not resolved here — paste the 0x address itself.":"That is not an EVM address. It should be 0x followed by 40 hex characters.","err");return}
+  $("addr").value=a;
+  history.replaceState(null,"","?address="+a);
+  check(a);
+}
+function saveRecent(a){
+  try{
+    let r=JSON.parse(localStorage.getItem("mwc-recent")||"[]").filter(x=>x.toLowerCase()!==a.toLowerCase());
+    r.unshift(a); localStorage.setItem("mwc-recent",JSON.stringify(r.slice(0,5))); drawRecent();
+  }catch(e){}
+}
+function drawRecent(){
+  let r=[]; try{r=JSON.parse(localStorage.getItem("mwc-recent")||"[]")}catch(e){}
+  $("recent").innerHTML=r.length?`<span>Recent</span>`+r.map(a=>`<button class="chip" data-a="${a}">${a.slice(0,6)}…${a.slice(-4)}</button>`).join("")+
+    `<button class="chip" id="forget">forget</button>`:"";
+  document.querySelectorAll("#recent [data-a]").forEach(b=>b.onclick=()=>start(b.dataset.a));
+  const f=$("forget"); if(f)f.onclick=()=>{try{localStorage.removeItem("mwc-recent")}catch(e){} drawRecent()};
+}
+async function copyText(t,ok){
+  try{await navigator.clipboard.writeText(t);setMsg(ok,"ok")}
+  catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
+    document.execCommand("copy");ta.remove();setMsg(ok,"ok")}
+}
+function summaryText(){
+  const ok=state.rows.filter(r=>r.ok), act=ok.filter(r=>r.wei>0n||r.nonce>0);
+  return [`Multichain Wallet Checker — ${state.address}`,
+    `Active on ${act.length} of ${ok.length} chains that answered · ${ok.reduce((a,r)=>a+r.nonce,0)} outgoing txs total`,
+    ...act.map(r=>`${r.chain.name}: ${exact(r.wei)} ${r.chain.sym} · ${r.nonce} outgoing txs`),
+    ...(state.rows.some(r=>r.error)?[`Did not answer: ${state.rows.filter(r=>r.error).map(r=>r.chain.name).join(", ")}`]:[]),
+    `Native balances only, live public RPCs, ${state.doneAt?state.doneAt.toLocaleString():""}`,
+    location.origin+location.pathname+"?address="+state.address].join("\n");
+}
+$("go").onclick=()=>start($("addr").value);
+$("addr").addEventListener("keydown",e=>{if(e.key==="Enter")start($("addr").value)});
+$("demo").onclick=()=>start(DEMO);
+$("clear").onclick=()=>{$("addr").value="";$("results").style.display="none";setMsg("");history.replaceState(null,"",location.pathname);$("addr").focus()};
+$("paste").onclick=async()=>{try{const t=await navigator.clipboard.readText(); if(t)start(t); else setMsg("Clipboard was empty.","err")}
+  catch(e){setMsg("Your browser would not share the clipboard — long-press the box and paste.","err")}};
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  state.filter=b.dataset.f; render()});
+$("sort").onchange=render;
+$("copy").onclick=()=>state.address&&copyText(summaryText(),"Summary copied.");
+$("share").onclick=async()=>{
+  const url=location.origin+location.pathname+"?address="+state.address;
+  if(navigator.share){try{await navigator.share({title:"Multichain Wallet Checker",text:summaryText(),url});return}catch(e){if(e.name==="AbortError")return}}
+  copyText(url,"Share link copied.")};
+$("csv").onclick=()=>{
+  const rows=[["address","chain","chain_id","native_coin","balance_exact","balance_wei","outgoing_txs_nonce","block","rpc","status"],
+    ...state.rows.map(r=>[state.address,r.chain.name,r.chain.id,r.chain.sym,r.ok?exact(r.wei):"",r.ok?r.wei.toString():"",r.ok?r.nonce:"",r.ok?r.block:"",r.chain.rpc,r.ok?"ok":"failed: "+(r.error||"")])];
+  const csv=rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="multichain-"+state.address.slice(0,10)+".csv"; a.click(); URL.revokeObjectURL(a.href)};
+drawRecent();
+const q=new URLSearchParams(location.search).get("address");
+if(q)start(q);
+</script>
+</body>
+</html>
