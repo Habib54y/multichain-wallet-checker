@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0f1e"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Multichain Wallet Checker — 16 EVM chains, one address</title>
 <meta name="description" content="Paste one EVM address and see its real native balance and outgoing transaction count across 16 chains, read live from public RPCs. No login, no wallet connect.">
 <meta property="og:type" content="website">
@@ -108,6 +108,13 @@ footer a{color:var(--ink);font-weight:800}
  .summary{grid-template-columns:1fr 1fr}.how{grid-template-columns:1fr}
  .console{padding:16px}.hero{margin-top:24px}.stat b{font-size:27px}
 }
+
+/* Polish: accessible focus, selection, scrollbar, reduced motion */
+::selection{background:#a78bfa;color:#fff}
+:focus-visible{outline:3px solid #a78bfa;outline-offset:3px;border-radius:8px}
+html{scrollbar-color:#a78bfa #0a0f1e;scroll-behavior:smooth}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:#0a0f1e}::-webkit-scrollbar-thumb{background:#a78bfa;border-radius:99px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
